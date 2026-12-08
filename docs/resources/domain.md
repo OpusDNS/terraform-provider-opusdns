@@ -98,7 +98,7 @@ resource "opusdns_domain" "premium" {
 - `period_value` (Number) Initial registration period length. Defaults to `1`. Forces replacement.
 - `renewal_mode` (String) Renewal mode: `renew` (auto-renew) or `expire`. Defaults to `renew`. Updatable in place.
 - `transfer` (Boolean) When `true`, the domain is transferred in from another registrar via `POST /v1/domains/transfer` instead of being registered. Requires `auth_code`. `create_zone` is not supported for transfers, and `period_unit` must be `y` (the transfer API accepts a year count only). Defaults to `false`. Forces replacement.
-- `transfer_lock` (Boolean) When `true`, sets the `clientTransferProhibited` EPP status on the domain. Defaults to `true`. Updatable in place via the StatusChanges add/remove API.
+- `transfer_lock` (Boolean) When `true`, sets the `clientTransferProhibited` EPP status on the domain. Defaults to `true`. Updatable in place via the StatusChanges add/remove API. OpusDNS locks a newly registered domain automatically, shortly after the registration, when the TLD supports a transfer lock. With `false` on a new registration, the provider waits up to 60 seconds for that lock and removes it.
 
 ### Read-Only
 

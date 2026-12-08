@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixes
 
+- **`opusdns_domain`: creating a domain no longer fails with `clientTransferProhibited status is already associated`.** After a registration, OpusDNS sets the transfer lock itself through a job, when the TLD supports one. The create response does not show it yet. When that job ran before the provider's own lock request, the registry answered EPP 2306 and the apply failed with `Error setting transfer_lock on new domain`. The provider now takes that answer as success, on create and on update.
+- **`opusdns_domain`: `transfer_lock = false` holds on a new registration.** Before, the automatic lock came after the apply, and the next plan showed a diff. The provider now waits up to 60 seconds for the automatic lock and removes it. For a TLD without a transfer lock, a create with `transfer_lock = false` takes up to 60 seconds longer.
+
 - **`opusdns_domain_forward` and data source `opusdns_domain_forward`: `id` and `hostname` no longer end with a dot.** Since 2026-11-12 the API returns forward hostnames with a trailing dot (`www.example.com.`). The resource kept the user's form in `hostname` but stored the API form in `id`, so the two differed after a create. The data source returned the dot in both. Both now hold the form without the dot, as the data source `opusdns_domain_forwards` already did.
 
 ### Security

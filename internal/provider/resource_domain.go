@@ -212,7 +212,7 @@ func (r *DomainResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Optional:            true,
 				Computed:            true,
 				Default:             booldefault.StaticBool(true),
-				MarkdownDescription: "When `true`, sets the `clientTransferProhibited` EPP status on the domain. Defaults to `true`. Updatable in place via the StatusChanges add/remove API.",
+				MarkdownDescription: "When `true`, sets the `clientTransferProhibited` EPP status on the domain. Defaults to `true`. Updatable in place via the StatusChanges add/remove API. OpusDNS locks a newly registered domain automatically, shortly after the registration, when the TLD supports a transfer lock. With `false` on a new registration, the provider waits up to 60 seconds for that lock and removes it.",
 			},
 			"nameservers": schema.ListNestedAttribute{
 				Optional:            true,
@@ -349,26 +349,18 @@ func (r *DomainResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 
 	// The API doesn't accept transfer_lock at create/transfer time, so reconcile
-	// the freshly-created domain to the desired lock state afterwards.
-	hasTransferLock := domainHasClientTransferProhibited(domain)
-	if data.TransferLock.ValueBool() != hasTransferLock {
-		statusChanges := &models.StatusChanges{}
-		if data.TransferLock.ValueBool() {
-			statusChanges.Add = []models.DomainClientStatus{clientTransferProhibitedStatus}
-		} else {
-			statusChanges.Remove = []models.DomainClientStatus{clientTransferProhibitedStatus}
-		}
-		updated, uErr := r.client.Domains.UpdateDomain(ctx, string(domain.DomainID), &models.DomainUpdateRequest{
-			StatusChanges: statusChanges,
-		})
-		if uErr != nil {
-			resp.Diagnostics.AddError("Error setting transfer_lock on new domain", formatAPIError(uErr))
-			return
-		}
-		domain = updated
+	// the freshly-created domain to the desired lock state afterwards. See
+	// domain_transfer_lock.go for the race with the API's automatic lock.
+	domain, lockConfirmed, lockDiags := r.reconcileNewDomainTransferLock(ctx, domain, data.TransferLock.ValueBool(), !data.Transfer.ValueBool())
+	resp.Diagnostics.Append(lockDiags...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
 	resp.Diagnostics.Append(populateDomainResourceModel(ctx, &data, domain)...)
+	if lockConfirmed {
+		data.TransferLock = types.BoolValue(true)
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -462,8 +454,22 @@ func (r *DomainResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 
 	var domain *models.Domain
+	lockConfirmed := false
 	if hasChange {
 		updated, err := r.client.Domains.UpdateDomain(ctx, domainID, updateReq)
+		if err != nil && plan.TransferLock.ValueBool() && updateReq.StatusChanges != nil && isTransferLockAlreadySet(err) {
+			// The domain is locked although state said otherwise, typically
+			// because the API's automatic lock came after Create. The registry
+			// rejected the whole request, so send the other changes again
+			// without the lock, or just read the domain.
+			lockConfirmed = true
+			updateReq.StatusChanges = nil
+			if updateReq.Contacts != nil || updateReq.Nameservers != nil || updateReq.RenewalMode != nil {
+				updated, err = r.client.Domains.UpdateDomain(ctx, domainID, updateReq)
+			} else {
+				updated, err = r.client.Domains.GetDomain(ctx, domainID)
+			}
+		}
 		if err != nil {
 			resp.Diagnostics.AddError("Error updating domain", formatAPIError(err))
 			return
@@ -479,6 +485,9 @@ func (r *DomainResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 
 	resp.Diagnostics.Append(populateDomainResourceModel(ctx, &plan, domain)...)
+	if lockConfirmed {
+		plan.TransferLock = types.BoolValue(true)
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
