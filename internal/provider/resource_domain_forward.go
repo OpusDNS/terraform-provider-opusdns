@@ -364,11 +364,12 @@ func buildProtocolSetRequest(ctx context.Context, redirectList types.List) (*mod
 func setDomainForwardState(ctx context.Context, data *DomainForwardResourceModel, df *models.DomainForward) diag.Diagnostics {
 	var diagnostics diag.Diagnostics
 
-	// fqdnType semantic equality lets the framework reconcile the
-	// trailing-dot form returned by the API against the user-supplied form
-	// in state, so no inline canonicalisation is required here.
-	data.ID = fqdnValue{StringValue: types.StringValue(df.Hostname)}
-	data.Hostname = fqdnValue{StringValue: types.StringValue(df.Hostname)}
+	// The API returns the hostname with a trailing dot. fqdnType semantic
+	// equality keeps the user's form of `hostname` in state, but `id` is
+	// computed, so it would store the API form and differ from `hostname`.
+	// Strip the dot from both, as the domain_forwards data source does.
+	data.ID = fqdnValue{StringValue: types.StringValue(trimTrailingDot(df.Hostname))}
+	data.Hostname = fqdnValue{StringValue: types.StringValue(trimTrailingDot(df.Hostname))}
 	data.Enabled = types.BoolValue(df.Enabled)
 
 	redirectObjType := types.ObjectType{AttrTypes: httpRedirectAttrTypes}

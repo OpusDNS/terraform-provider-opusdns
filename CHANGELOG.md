@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixes
+
+- **`opusdns_domain_forward` and data source `opusdns_domain_forward`: `id` and `hostname` no longer end with a dot.** Since 2026-11-12 the API returns forward hostnames with a trailing dot (`www.example.com.`). The resource kept the user's form in `hostname` but stored the API form in `id`, so the two differed after a create. The data source returned the dot in both. Both now hold the form without the dot, as the data source `opusdns_domain_forwards` already did.
+
+### Security
+
+- Indirect Go dependencies updated for published vulnerabilities: `google.golang.org/grpc` v1.83.2, `golang.org/x/crypto` v0.59.0, `golang.org/x/net` v0.62.0, `golang.org/x/mod` v0.42.0, `golang.org/x/text` v0.44.0, `golang.org/x/sys` v0.50.0 (#83, #81).
+
 ## [1.3.1] - 2026-10-23
 
 This patch release fixes premium domain registrations that set `expected_price`. It also moves the provider's remaining raw API calls to the typed methods of [opusdns-go-client v1.3.2](https://github.com/OpusDNS/opusdns-go-client/releases/tag/v1.3.2). It has no breaking changes.
