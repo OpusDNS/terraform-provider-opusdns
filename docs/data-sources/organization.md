@@ -54,4 +54,4 @@ output "current_org_name" {
 - `status` (String)
 - `tax_id` (String)
 - `tax_id_type` (String)
-- `tax_rate` (String)
+- `tax_rate` (String, Deprecated) Deprecated: the API no longer returns an organization tax rate; always null.

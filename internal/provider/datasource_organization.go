@@ -77,8 +77,12 @@ func (d *OrganizationDataSource) Schema(_ context.Context, _ datasource.SchemaRe
 			"default_locale":         schema.StringAttribute{Computed: true},
 			"parent_organization_id": schema.StringAttribute{Computed: true},
 			"status":                 schema.StringAttribute{Computed: true},
-			"tax_rate":               schema.StringAttribute{Computed: true},
-			"created_on":             schema.StringAttribute{Computed: true},
+			"tax_rate": schema.StringAttribute{
+				Computed:           true,
+				Description:        "Deprecated: the API no longer returns an organization tax rate; always null.",
+				DeprecationMessage: "The OpusDNS API no longer returns an organization tax rate. This attribute is always null and will be removed in a future release.",
+			},
+			"created_on": schema.StringAttribute{Computed: true},
 		},
 	}
 }
@@ -151,7 +155,8 @@ func populateOrganizationDataModel(data *OrganizationDataSourceModel, org *model
 	data.BusinessNumber = stringPtrToValue(org.BusinessNumber)
 	data.TaxID = stringPtrToValue(org.TaxID)
 	data.TaxIDType = stringPtrToValue(org.TaxIDType)
-	data.TaxRate = stringPtrToValue(org.TaxRate)
+	// The API no longer returns an organization tax rate (deprecated in opusdns-go-client v1.3.5).
+	data.TaxRate = types.StringNull()
 	data.DefaultLocale = stringPtrToValue(org.DefaultLocale)
 
 	if org.Currency != nil {

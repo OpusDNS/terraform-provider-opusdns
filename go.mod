@@ -8,7 +8,7 @@ require (
 	github.com/hashicorp/terraform-plugin-go v0.31.0
 	github.com/hashicorp/terraform-plugin-log v0.11.0
 	github.com/hashicorp/terraform-plugin-testing v1.16.0
-	github.com/opusdns/opusdns-go-client v1.3.2
+	github.com/opusdns/opusdns-go-client v1.3.5
 )
 
 require (
